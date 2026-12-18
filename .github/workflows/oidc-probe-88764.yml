@@ -1,0 +1,18 @@
+name: oidc-probe-88764
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show OIDC token claims
+        run: |
+          curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" -o /tmp/oidc.json
+          jq -r .value /tmp/oidc.json | cut -d. -f2 | tr '_-' '/+' | awk '{ l=length($0); while (l%4) { $0 = $0 "="; l++ } print $0 }' | base64 -d > /tmp/claims.json
+          echo "CLAIMS:"; jq '{iss, aud, sub, repository, repository_owner, ref, event_name, job_workflow_ref}' /tmp/claims.json
+      - name: Try assume role github-oidc-for-tool-directory-role
+        run: |
+          aws sts assume-role-with-web-identity --role-arn arn:aws:iam::416843451868:role/github-oidc-for-tool-directory-role --role-session-name gh-oidc-88764-probe --web-identity-token "$(jq -r .value /tmp/oidc.json)" --duration-seconds 900 2>&1 || echo "ASSUME_FAILED rc=$?"
