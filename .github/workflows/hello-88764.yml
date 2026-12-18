@@ -1,0 +1,7 @@
+name: hello-88764
+on: workflow_dispatch
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hello-88764
